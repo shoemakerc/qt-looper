@@ -201,6 +201,11 @@ export const DRUM_NAMES: Record<number, string> = {
  * sounds a little differently ("hihat-close", "hihat-closed", "hhclosed"), so
  * each note lists a few spellings in order of preference. Notes a machine has
  * nothing for (whistles, guiros, triangles...) stay silent.
+ *
+ * smplr groups a machine's samples by the name before the first "/" or "-",
+ * so "hihat-closed" and "hihat-open" are two samples in a "hihat" group, and
+ * "tom-1" to "tom-3" are a "tom" group. A spelling here can name either a
+ * group or a single sample.
  */
 const CLOSED_HAT = ["hihat-closed", "hihat-close", "hhclosed"];
 const CRASH = ["crash", "cymbal", "cymball"];
@@ -214,7 +219,8 @@ const DRUM_SOUNDS: Record<number, string[]> = {
   35: ["kick-alt", "kick"],
   36: ["kick"],
   37: ["rimshot", "stick-m", "stick-h", "clave"],
-  38: ["snare", "snare-m", "snare-h"],
+  // The LM-2 has three snares; keep its medium one for snare 1 and its high one for snare 2.
+  38: ["snare-m", "snare", "snare-h"],
   39: ["clap"],
   40: ["snare-h", "snare", "snare-m"],
   41: ["tom-ll", ...LOW_TOM],
@@ -251,9 +257,12 @@ const DRUM_SOUNDS: Record<number, string[]> = {
   77: ["clave", "stick-l", "rimshot"],
 };
 
-/** The sound a drum machine plays for a GM drum note, given the sounds it has. */
-export const drumSound = (note: number, sounds: readonly string[]) =>
-  DRUM_SOUNDS[note]?.find((name) => sounds.includes(name));
+/** A drum machine's sounds: its groups ("tom") and every sample in them ("tom-1"). */
+export type DrumSounds = { groups: readonly string[]; samples: readonly string[] };
+
+/** The sound a drum machine plays for a GM drum note: one of its groups or samples. */
+export const drumSound = (note: number, sounds: DrumSounds) =>
+  DRUM_SOUNDS[note]?.find((name) => sounds.groups.includes(name) || sounds.samples.includes(name));
 
 /*
  * Computer-keyboard layouts, by physical key (KeyboardEvent.code) so they sit

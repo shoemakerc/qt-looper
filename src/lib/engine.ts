@@ -1,5 +1,5 @@
 import { DrumMachine, SampleLoader, Soundfont } from "smplr";
-import { drumSound, soundfontName } from "./gm";
+import { drumSound, soundfontName, type DrumSounds } from "./gm";
 import type { Engine, EngineEvents, Sound } from "./looper";
 
 /*
@@ -14,7 +14,7 @@ type Instrument = ReturnType<typeof Soundfont> | ReturnType<typeof DrumMachine>;
 type Slot = {
   /** The sound this track should have, once audio is running. */
   wanted: Sound | null;
-  current: { key: string; instrument: Instrument; drums: string[] | null } | null;
+  current: { key: string; instrument: Instrument; drums: DrumSounds | null } | null;
   /** A sound that's still downloading. The current one keeps playing until it's ready. */
   loading: { key: string; instrument: Instrument } | null;
   volume: number;
@@ -118,12 +118,14 @@ export class AudioEngine implements Engine {
     slot.loading?.instrument.dispose();
     const options = { destination: output, loader, volume: slot.volume };
     let instrument: Instrument;
-    // A drum machine knows which sounds it has once it's loaded.
-    let drumSounds: () => string[] | null;
+    // A drum machine knows which sounds it has once it's loaded. Most name
+    // their hi-hats, toms and congas only by sample ("hihat-closed"), under a
+    // shared group ("hihat"), so pass both.
+    let drumSounds: () => DrumSounds | null;
     if (slot.wanted.kind === "drums") {
       const machine = DrumMachine(context, { ...options, instrument: slot.wanted.kit });
       instrument = machine;
-      drumSounds = () => machine.getGroupNames();
+      drumSounds = () => ({ groups: machine.getGroupNames(), samples: machine.getSampleNames() });
     } else {
       instrument = Soundfont(context, {
         ...options,

@@ -37,28 +37,66 @@ describe("General MIDI names", () => {
 });
 
 describe("drum machines", () => {
-  // Sound names from two of the machines, which spell them differently.
-  const tr808 = ["clap", "clave", "cowbell", "cymbal", "hihat-close", "hihat-open", "kick", "maraca", "mid-tom", "rimshot", "snare", "tom-hi", "tom-low"];
-  const lm2 = ["cabasa", "clap", "cowbell", "crash", "hhclosed", "hhopen", "kick", "kick-alt", "ride", "snare-m", "stick-m", "tambourine", "tom-h", "tom-l", "tom-m"];
+  // Names as smplr reports them for four of the machines: groups, then the
+  // samples in them. The TR-808's samples are "kick/bd0000"; the others'
+  // are "hihat-closed", grouped under "hihat".
+  const names = (groups: string, samples: string) => ({
+    groups: groups.split(" "),
+    samples: samples.split(" "),
+  });
+  const tr808 = names(
+    "clap clave conga-hi conga-low conga-mid cowbell cymbal hihat-close hihat-open kick maraca mid-tom rimshot snare tom-hi tom-low",
+    "clap/cp cowbell/cb hihat-close/ch hihat-open/oh00 kick/bd0000 snare/sd0000 tom-hi/ht00 tom-low/lt00",
+  );
+  const cr8000 = names(
+    "clap clave conga cowbell cymball hihat kick rimshot snare tom",
+    "clap clave conga-high conga-low cowbell cymball hihat-closed hihat-open kick rimshot snare tom-high tom-low",
+  );
+  const lm2 = names(
+    "cabasa clap conga cowbell crash hhclosed hhopen kick ride snare stick tambourine tom",
+    "cabasa clap conga-h conga-hh conga-l conga-ll conga-lll conga-m cowbell crash hhclosed-long hhclosed-short hhclosed hhopen kick-alt kick ride snare-h snare-l snare-m stick-h stick-l stick-m tambourine tom-h tom-hh tom-l tom-ll tom-m",
+  );
+  const rz1 = names(
+    "clap clave cowbell crash hihat kick ride snare tom",
+    "clap clave cowbell crash hihat-closed hihat-open kick ride snare tom-1 tom-2 tom-3",
+  );
 
   it("finds each machine's own name for a GM drum", () => {
     expect(drumSound(36, tr808)).toBe("kick");
     expect(drumSound(42, tr808)).toBe("hihat-close");
     expect(drumSound(42, lm2)).toBe("hhclosed");
     expect(drumSound(35, lm2)).toBe("kick-alt");
-    expect(drumSound(38, lm2)).toBe("snare-m");
     expect(drumSound(49, tr808)).toBe("cymbal");
     expect(drumSound(49, lm2)).toBe("crash");
   });
 
+  it("reaches drums that only have a sample name, like hi-hats and toms", () => {
+    // Matching groups alone ("hihat", "tom", "conga") left all of these silent.
+    expect(drumSound(42, cr8000)).toBe("hihat-closed");
+    expect(drumSound(46, cr8000)).toBe("hihat-open");
+    expect(drumSound(41, cr8000)).toBe("tom-low");
+    expect(drumSound(48, cr8000)).toBe("tom-high");
+    expect(drumSound(63, cr8000)).toBe("conga-high");
+    expect(drumSound(41, rz1)).toBe("tom-3");
+    expect(drumSound(45, rz1)).toBe("tom-2");
+    expect(drumSound(48, rz1)).toBe("tom-1");
+    expect(drumSound(37, lm2)).toBe("stick-m");
+    expect(drumSound(64, lm2)).toBe("conga-l");
+  });
+
+  it("gives the LM-2's two snare notes different snares", () => {
+    expect(drumSound(38, lm2)).toBe("snare-m");
+    expect(drumSound(40, lm2)).toBe("snare-h");
+    expect(drumSound(38, cr8000)).toBe("snare");
+  });
+
   it("stays quiet for drums a machine doesn't have", () => {
     expect(drumSound(81, tr808)).toBeUndefined();
-    expect(drumSound(54, ["kick"])).toBeUndefined();
+    expect(drumSound(54, cr8000)).toBeUndefined(); // no tambourine on the CR-8000
   });
 
   it("puts a named drum on every drum key", () => {
     for (const { note } of DRUM_KEYS) expect(DRUM_NAMES[note]).toBeDefined();
-    expect(drumSound(36, tr808)).toBeDefined();
   });
 });
 
